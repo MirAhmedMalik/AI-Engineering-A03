@@ -1,0 +1,29 @@
+﻿=== Indexing ===
+Documents: E:\ai\wandering-kettle-assistant\data\documents
+ChromaDB:  E:\ai\wandering-kettle-assistant\chroma_db
+
+[1] Reading the text files
+  read: allergens.txt (1618 chars)
+  read: faq.txt (1642 chars)
+  read: hours_access.txt (1277 chars)
+  read: menu_drinks.txt (1397 chars)
+  read: menu_food.txt (1199 chars)
+  read: staff_handbook.txt (1693 chars)
+  read: story.txt (1545 chars)
+  -> 7 files read
+
+[2] Opening ChromaDB
+  dropped the existing collection 'documents'
+  created collection 'documents'
+  embedding model: intfloat/multilingual-e5-small
+
+[3] Indexing
+  allergens.txt: 7 chunks
+  faq.txt: 9 chunks
+  hours_access.txt: 4 chunks
+  menu_drinks.txt: 3 chunks
+  menu_food.txt: 3 chunks
+  staff_handbook.txt: 5 chunks
+  story.txt: 4 chunks
+
+=== Done: 35 chunks from 7 files indexed ===

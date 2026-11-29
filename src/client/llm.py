@@ -67,18 +67,23 @@ def call_with_retry(request, sleep=time.sleep):
             if attempt == MAX_RETRIES or delay > MAX_WAIT_SECONDS:
                 print(f"  !! giving up after {attempt + 1} tries (asked to wait {delay:.0f}s)")
                 raise
-            kind = "rate limit" if isinstance(error, groq.RateLimitError) else "temporary error"
+            if isinstance(error, groq.RateLimitError):
+                kind = "rate limit (429)"
+            else:
+                status = getattr(error, "status_code", "no response")
+                kind = f"temporary error ({type(error).__name__}, {status})"
             print(f"  !! Groq {kind}: waiting {delay:.0f}s, then retry {attempt + 1}/{MAX_RETRIES}")
             sleep(delay)
 
 
-def chat(messages: list[dict], tools: list[dict] | None = None):
+def chat(messages: list[dict], tools: list[dict] | None = None, effort: str = "low"):
     """
     Send a conversation to the model.
 
     Args:
         messages: the conversation so far
         tools: tool definitions. Leave out when only an answer is wanted.
+        effort: how much the model reasons ("low", "medium" or "high").
 
     Returns:
         The assistant message (.content, .tool_calls, .reasoning).
@@ -88,7 +93,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None):
         "messages": messages,
         "temperature": 0.2,
         # Less reasoning text means fewer tokens against the per-minute limit.
-        "reasoning_effort": "low",
+        "reasoning_effort": effort,
     }
     if tools:
         options["tools"] = tools

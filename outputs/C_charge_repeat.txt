@@ -1,0 +1,5 @@
+﻿--- answer run 1: Yes—there are electrical outlets available. You’ll find six sockets along the window bench and two more beside the shelf of second‑hand books, so you can plug in your laptop there.
+--- answer run 2: Yes—you can plug in your laptop. There are six power‑outlet sockets along the window bench and two more beside the shelf of second‑hand books.
+--- answer run 3: Yes—there are power outlets available. You’ll find six sockets along the window bench and two more beside the shelf of second‑hand books, so you can plug in your laptop there.
+--- answer run 4: Yes. The café provides electrical outlets for charging devices. There are six sockets along the window bench and two more beside the shelf of second‑hand books. (The four small tables in the middle of the room do not have outlets.)
+--- answer run 5: Yes—there are power outlets available. The café has six sockets along the window bench and two more beside the shelf of second‑hand books, so you can plug in your laptop there.

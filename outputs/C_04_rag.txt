@@ -1,0 +1,26 @@
+﻿========================================================================
+Step 4: RAG
+========================================================================
+Model: openai/gpt-oss-120b (Groq)
+
+Question: Can I bring my dog to the cafe?
+
+[1] tools from the server: ['search', 'list_documents', 'get_document']
+
+[2] asking the LLM what to do
+    it asked for: search({'query': 'dog', 'top_k': 5})
+
+[3] calling the tool through the MCP server
+    got 1459 characters back
+      [1] source: faq.txt | section: ANIMALS (distance: 0.17)
+      [2] source: allergens.txt | section: WITHOUT ANIMAL PRODUCTS (distance: 0.22)
+      [3] source: staff_handbook.txt | section: WHAT TO WEAR (distance: 0.22)
+      [4] source: faq.txt | section: DO YOU TAKE RESERVATIONS? (distance: 0.23)
+      [5] source: allergens.txt | section: PLEASE TELL US (distance: 0.23)
+
+[4] asking the LLM to answer from them
+
+========================================================================
+Answer
+========================================================================
+Yes—dogs are allowed on the small terrace at the top of the stairs (there’s even a water bowl there), but they are not permitted inside the dining room. (Assistance animals are welcome everywhere.)

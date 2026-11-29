@@ -26,7 +26,7 @@ commit is a change made for the assignment. `git log --stat` shows them.
 
 **Why Groq, not Ollama:** the development PC has 7.8 GB of RAM, a 2-core CPU and no
 dedicated GPU, so local inference would have been slow and tight on memory. Groq's
-free API runs `openai/gpt-oss-20b`, which supports tool calling. Search, embeddings
+free API runs `openai/gpt-oss-120b`, which supports tool calling. Search, embeddings
 and the MCP server still run locally. Questions and retrieved passages are sent to
 Groq.
 
@@ -107,11 +107,25 @@ calls the MCP server. The agent also checks them before the call.
 - MCP tool failures and calls that Groq rejects are also fed back, not fatal
 - The prompt requires cited facts and a separate "not found" list. This guides the
   model; it does not guarantee a grounded answer.
+- The agent uses reasoning effort `medium` (the RAG client uses `low`)
+
+**Known limitation:** completeness varies between runs. In three runs of the
+challenge request with the final prompt and model, one covered every allergy
+section; the other two left out the `WITHOUT MILK` section.
+
+## Saved terminal output
+
+`outputs/` holds real runs from 29 November 2026. `A_*`, `B_*` need no key.
+`C_*` are the RAG runs (piped input, so the typed questions are not echoed).
+`D_agent_challenge.txt` is the complete challenge trace,
+`D_agent_incomplete_run.txt` a run that missed dairy, and
+`D_agent_first_prompt.txt` an earlier run with the first prompt on
+`openai/gpt-oss-20b`.
 
 ## Groq free-plan limits
 
 Per [Groq's rate-limit page](https://console.groq.com/docs/rate-limits) (checked
-29 November 2026), `openai/gpt-oss-20b`: 30 requests/min, 1,000 requests/day,
+29 November 2026), `openai/gpt-oss-120b`: 30 requests/min, 1,000 requests/day,
 8,000 tokens/min, 200,000 tokens/day. Your account's own values are on the
 [limits page](https://console.groq.com/settings/limits). On a 429 the client waits
 for the time in `retry-after` and tries again, up to 5 times; if asked to wait more

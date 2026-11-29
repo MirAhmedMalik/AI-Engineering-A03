@@ -1,0 +1,99 @@
+﻿========================================================================
+Step 2: Speaking MCP as raw JSON-RPC
+========================================================================
+
+[1] Start the MCP server as a child process
+
+   command: uv run python -m server.main
+
+   it loads the embedding model first, so this takes a moment
+
+========================================================================
+[2] initialize - open the connection
+========================================================================
+
+-- sent ---------------------------------------------
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "raw-client", "version": "0.1.0"}}}
+
+-- received -----------------------------------------
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"experimental":{},"prompts":{"listChanged":false},"resources":{"listChanged":false,"subscribe":false},"tools":{"listChanged":false}},"protocolVersion":"2025-06-18","serverInfo":{"name":"rag-search-server","version":""}}}
+
+   the request had id=1 and the answer came back with id=1
+
+   the server calls itself rag-search-server, and agreed on 2025-06-18
+
+========================================================================
+[3] notifications/initialized - say we are ready
+========================================================================
+
+-- sent ---------------------------------------------
+{"jsonrpc": "2.0", "method": "notifications/initialized"}
+
+   no id. that is what makes it a notification
+
+   nothing is sent back, so nothing is read here
+
+========================================================================
+[4] tools/list - ask for the available tools
+========================================================================
+
+-- sent ---------------------------------------------
+{"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+
+-- received -----------------------------------------
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"description":"\nSearch the documents of a cafe called The Wandering Kettle.\n\nUse this to answer questions about the menu, prices, opening hours,\nlocation, wifi and power sockets, allergies and dietary options, the\nstaff handbook, and the history of the shop.\n\nArgs:\n    query: What to search for, e.g. \"opening hours\" or \"can I bring a dog\"\n    top_k: How many re
+   ... (cut here; the line is 2023 characters long)
+
+   3 tool(s) came back
+
+   name     : search
+   arguments: ['query', 'top_k']
+   required : ['query']
+   summary  : Search the documents of a cafe called The Wandering Kettle.
+
+   name     : list_documents
+   arguments: []
+   required : []
+   summary  : List the names of the document files that can be searched.
+
+   name     : get_document
+   arguments: ['name']
+   required : ['name']
+   summary  : Return one document file in full, by its exact file name.
+
+   note the key: inputSchema, in camel case.
+
+   the Python SDK calls it input_schema, but the wire says this.
+
+========================================================================
+[5] tools/call - run the tool
+========================================================================
+
+-- sent ---------------------------------------------
+{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "search", "arguments": {"query": "can I bring a dog", "top_k": 1}}}
+
+-- received -----------------------------------------
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"[1] source: faq.txt | section: ANIMALS (distance: 0.17)\nThe Wandering Kettle - Questions We Get Asked\nANIMALS\n\nDogs are welcome on the small terrace at the top of the stairs, but not\ninside the room itself. There is a water bowl by the terrace door. Assistance\nanimals are welcome anywhere.\n","type":"text"}],"isError":false,"structuredContent":{"result":"[1]
+   ... (cut here; the line is 719 characters long)
+
+   content has 1 item(s), of type text
+
+   the text is 291 characters. its first lines:
+   |[1] source: faq.txt | section: ANIMALS (distance: 0.17)
+   |The Wandering Kettle - Questions We Get Asked
+   |ANIMALS
+   |
+   |...
+
+========================================================================
+[6] Shut down
+========================================================================
+
+   closing stdin -> the server sees EOF and stops
+
+   the server exited with code 0
+
+========================================================================
+Talking MCP came down to writing and reading one line of JSON.
+Step 3 writes these same four exchanges using the official SDK.
+========================================================================

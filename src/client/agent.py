@@ -15,6 +15,7 @@ Usage:
 
 import argparse
 import asyncio
+import functools
 import json
 import os
 import subprocess
@@ -45,8 +46,13 @@ How to work:
 - Before each tool call, decide which part still has no evidence. Call one tool
   at a time and read its result before choosing the next action.
 - Search for one topic per query. Do not repeat a call you have already made.
-- When every part has evidence, or you have searched for it and found nothing,
-  answer without calling a tool.
+- Every part of the question needs its own search. A section that turned up
+  while searching for something else does not cover that part.
+- Search results are only the few closest sections, not everything. When a part
+  asks for all options or all considerations on a topic, find which file covers
+  it and read the whole file with get_document before answering.
+- Only report something as not found after you have searched for that exact
+  topic. When every part has been covered this way, answer without calling a tool.
 
 Final answer rules:
 - Use only facts written in the tool results. Never invent policies, menu items,
@@ -218,7 +224,12 @@ async def run(question: str, max_steps: int) -> None:
             await session.initialize()
             tools = (await session.list_tools()).tools
             print(f"Tools from the MCP server: {[tool.name for tool in tools]}")
-            answer = await run_agent(question, session, tools, max_steps=max_steps)
+            # Planning over several steps needs more reasoning than one RAG
+            # call: at "low" the agent stopped before covering every part.
+            answer = await run_agent(
+                question, session, tools, max_steps=max_steps,
+                ask_llm=functools.partial(chat, effort="medium"),
+            )
 
     print(f"\n{'=' * 72}\nFINAL ANSWER\n{'=' * 72}\n{answer}")
 

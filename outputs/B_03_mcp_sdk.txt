@@ -1,0 +1,28 @@
+﻿========================================================================
+Step 3: The same four exchanges, with the SDK
+========================================================================
+
+[1] session.initialize()
+    server   : rag-search-server
+    version  : 2025-11-25
+
+[2] session.list_tools()
+    name     : search
+    arguments: ['query', 'top_k']
+    required : ['query']
+    name     : list_documents
+    arguments: []
+    required : []
+    name     : get_document
+    arguments: ['name']
+    required : ['name']
+
+[3] session.call_tool()
+    is_error : False
+    content  : 1 block(s), type text
+    text     : 291 characters
+    first    : [1] source: faq.txt | section: ANIMALS (distance: 0.17)
+
+========================================================================
+Three calls, and the connection closes on its own.
+========================================================================

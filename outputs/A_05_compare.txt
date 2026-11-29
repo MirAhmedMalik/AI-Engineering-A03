@@ -1,0 +1,206 @@
+﻿Loading documents
+  read: allergens.txt (1618 chars)
+  read: faq.txt (1642 chars)
+  read: hours_access.txt (1277 chars)
+  read: menu_drinks.txt (1397 chars)
+  read: menu_food.txt (1199 chars)
+  read: staff_handbook.txt (1693 chars)
+  read: story.txt (1545 chars)
+before (whole file): 7 items stored
+after (sections): 35 items stored
+
+========================================================================
+Q1: What time do you close on Friday?
+
+  before (whole file)
+    1. 0.199  hours_access.txt
+         | The Wandering Kettle - Hours and Directions
+         | 
+         | WHEN WE ARE OPEN
+         | 
+         | Monday: 8:00 to 18:00
+         | Tuesday: 8:00 to 18:00
+         | Wednesday: closed
+         | Thursday: 8:00 to 20:00
+    2. 0.208  staff_handbook.txt
+    3. 0.213  menu_food.txt
+    answer "Friday: 8:00 to 22:00" at rank: 1
+    characters that would go to the LLM: 4169
+
+  after (sections)
+    1. 0.163  hours_access.txt / WHEN WE ARE OPEN
+         | The Wandering Kettle - Hours and Directions
+         | WHEN WE ARE OPEN
+         | 
+         | Monday: 8:00 to 18:00
+         | Tuesday: 8:00 to 18:00
+         | Wednesday: closed
+         | Thursday: 8:00 to 20:00
+         | Friday: 8:00 to 22:00
+    2. 0.170  faq.txt / CAN I STAY AND WORK?
+    3. 0.180  staff_handbook.txt / SHIFTS
+    answer "Friday: 8:00 to 22:00" at rank: 1
+    characters that would go to the LLM: 1126
+
+========================================================================
+Q2: Can I bring my dog?
+
+  before (whole file)
+    1. 0.217  faq.txt
+         | The Wandering Kettle - Questions We Get Asked
+         | 
+         | CAN I STAY AND WORK?
+         | 
+         | Yes, on most days. We ask for one order every ninety minutes, and we ask you
+         | to move to a smaller table if the room fills up. On Friday and Saturday after
+         | six in the evening we put the laptops away and the room becomes a place for
+         | conversation instead.
+    2. 0.235  allergens.txt
+    3. 0.243  menu_drinks.txt
+    answer "Dogs are welcome" at rank: 1
+    characters that would go to the LLM: 4657
+
+  after (sections)
+    1. 0.171  faq.txt / ANIMALS
+         | The Wandering Kettle - Questions We Get Asked
+         | ANIMALS
+         | 
+         | Dogs are welcome on the small terrace at the top of the stairs, but not
+         | inside the room itself. There is a water bowl by the terrace door. Assistance
+         | animals are welcome anywhere.
+    2. 0.197  faq.txt / CHILDREN
+    3. 0.200  faq.txt / CAN I STAY AND WORK?
+    answer "Dogs are welcome" at rank: 1
+    characters that would go to the LLM: 729
+
+========================================================================
+Q3: Do you have oat milk?
+
+  before (whole file)
+    1. 0.194  allergens.txt
+         | The Wandering Kettle - Ingredients and Dietary Notes
+         | 
+         | PLEASE TELL US
+         | 
+         | Tell the person at the register before you order. The kitchen is small and we
+         | would rather adjust a dish than apologise for one.
+         | 
+         | WITHOUT MILK
+    2. 0.214  menu_drinks.txt
+    3. 0.215  menu_food.txt
+    answer "Oat milk and soy milk" at rank: 1
+    characters that would go to the LLM: 4214
+
+  after (sections)
+    1. 0.144  allergens.txt / WITHOUT MILK
+         | The Wandering Kettle - Ingredients and Dietary Notes
+         | WITHOUT MILK
+         | 
+         | Oat milk and soy milk are both available at no extra charge, and every
+         | espresso drink can be made with either. The thick drinking chocolate is made
+         | with dairy and cannot be changed, because the recipe depends on it.
+         | 
+         | The banana bread and the lemon poppy seed cake both contain butter. The
+    2. 0.193  menu_drinks.txt / TEA AND OTHER THINGS
+    3. 0.193  allergens.txt / PLEASE TELL US
+    answer "Oat milk and soy milk" at rank: 1
+    characters that would go to the LLM: 1148
+
+========================================================================
+Q4: How much is an almond croissant?
+
+  before (whole file)
+    1. 0.170  menu_food.txt
+         | The Wandering Kettle - Food Menu
+         | 
+         | ALL DAY PLATES
+         | 
+         | Soft scrambled eggs on sourdough - $6.20
+         | Mushroom toast with thyme - $6.60
+         | Soup of the day with bread - $5.40
+         | Rice porridge with pickled plum - $5.00
+    2. 0.213  allergens.txt
+    3. 0.223  faq.txt
+    answer "Almond croissant - $3.20" at rank: 1
+    characters that would go to the LLM: 4459
+
+  after (sections)
+    1. 0.117  menu_food.txt / PASTRY CASE
+         | The Wandering Kettle - Food Menu
+         | PASTRY CASE
+         | 
+         | Croissant - $2.50
+         | Almond croissant - $3.20
+         | Cinnamon roll - $3.10
+         | Lemon poppy seed cake - $2.90
+         | Banana bread - $2.80
+    2. 0.158  allergens.txt / NUTS
+    3. 0.215  menu_food.txt / SANDWICHES
+    answer "Almond croissant - $3.20" at rank: 1
+    characters that would go to the LLM: 1143
+
+========================================================================
+Q5: Is there somewhere to charge my laptop?
+
+  before (whole file)
+    1. 0.196  faq.txt
+         | The Wandering Kettle - Questions We Get Asked
+         | 
+         | CAN I STAY AND WORK?
+         | 
+         | Yes, on most days. We ask for one order every ninety minutes, and we ask you
+         | to move to a smaller table if the room fills up. On Friday and Saturday after
+         | six in the evening we put the laptops away and the room becomes a place for
+         | conversation instead.
+    2. 0.204  menu_food.txt
+    3. 0.204  hours_access.txt
+    answer "six sockets" at rank: 1
+    characters that would go to the LLM: 4118
+
+  after (sections)
+    1. 0.176  hours_access.txt / PARKING AND BICYCLES
+         | The Wandering Kettle - Hours and Directions
+         | PARKING AND BICYCLES
+         | 
+         | We have no car park. The coin lot behind the post office charges $2.00 per
+         | hour and is the closest option.
+         | 
+         | Bicycles can be left in the rack beside the green door. There is room for
+         | about eight. On weekend afternoons it fills up, and the police do ticket
+    2. 0.180  faq.txt / IS THERE WIRELESS INTERNET?
+    3. 0.183  faq.txt / CAN I STAY AND WORK?
+    answer "six sockets" at rank: not in top 3
+    characters that would go to the LLM: 893
+
+========================================================================
+Q6: I want something warm to drink because it is freezing outside
+
+  before (whole file)
+    1. 0.165  menu_drinks.txt
+         | The Wandering Kettle - Drink Menu
+         | 
+         | ESPRESSO BAR
+         | 
+         | Espresso - $2.80
+         | Americano - $3.20
+         | Flat White - $4.00
+         | Cafe Latte - $4.20
+    2. 0.186  staff_handbook.txt
+    3. 0.201  story.txt
+    answer "once the temperature drops" at rank: 1
+    characters that would go to the LLM: 4635
+
+  after (sections)
+    1. 0.165  menu_drinks.txt / TEA AND OTHER THINGS
+         | The Wandering Kettle - Drink Menu
+         | TEA AND OTHER THINGS
+         | 
+         | Assam with steamed milk - $3.60
+         | Genmaicha - $3.40
+         | Chamomile with honey - $3.50
+         | Thick drinking chocolate - $4.80
+         | Yuzu soda - $3.90
+    2. 0.177  menu_drinks.txt / ESPRESSO BAR
+    3. 0.183  menu_drinks.txt / BREWED COFFEE
+    answer "once the temperature drops" at rank: 1
+    characters that would go to the LLM: 1459

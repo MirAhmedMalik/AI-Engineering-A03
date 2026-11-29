@@ -25,7 +25,7 @@ CONFIG = {
     )),
 
     # Which Groq model to use (it must support tool calling)
-    "llm_model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b"),
+    "llm_model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
 
     # The embedding model. Downloaded from Hugging Face on first use, ~470MB.
     "embedding_model": "intfloat/multilingual-e5-small",

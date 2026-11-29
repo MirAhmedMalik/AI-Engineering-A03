@@ -1,0 +1,24 @@
+﻿[1] Read 7 files from E:\ai\wandering-kettle-assistant\data\documents
+[2] Stored 7 documents as 384-dimensional vectors
+
+[3] Search
+
+  Question: What time do you close on Friday?
+    distance 0.199  hours_access.txt
+    distance 0.208  staff_handbook.txt
+    distance 0.213  menu_food.txt
+
+[4] The query words do not have to appear in the text
+
+  Question: I want something warm to drink because it is freezing outside
+    distance 0.165  menu_drinks.txt
+    "warm" appears in that file: False
+    "freezing" appears in that file: False
+    "outside" appears in that file: False
+
+[5] Work out the distance by hand
+
+  Question: Do you have oat milk?
+    distance 0.194  allergens.txt
+    reported by ChromaDB: 0.194215
+    computed with numpy : 0.194215

@@ -1,0 +1,102 @@
+﻿=== MCP RAG client ===
+LLM: openai/gpt-oss-120b (Groq)
+Type 'quit' to leave.
+
+[1] Connected to the MCP server
+[2] Tools reported by the server: ['search', 'list_documents', 'get_document']
+[3] Converted the tool definitions for the LLM
+
+From here on, every question is sent to the LLM along with the tools.
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'closing time Friday', 'top_k': 5})
+  -> got the search results
+       [1] source: hours_access.txt | section: WHEN WE ARE OPEN (distance: 0.16)
+       [2] source: staff_handbook.txt | section: CLOSING (distance: 0.16)
+       [3] source: staff_handbook.txt | section: SHIFTS (distance: 0.17)
+       [4] source: faq.txt | section: CAN I STAY AND WORK? (distance: 0.18)
+       [5] source: story.txt | section: THE ROASTING (distance: 0.19)
+  -> asking the LLM to answer from them...
+
+[Answer]
+The Wandering Kettle closes at **10 PM (22:00) on Fridays**.
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'almond croissant price', 'top_k': 5})
+  -> got the search results
+       [1] source: menu_food.txt | section: PASTRY CASE (distance: 0.10)
+       [2] source: allergens.txt | section: NUTS (distance: 0.15)
+       [3] source: menu_food.txt | section: SANDWICHES (distance: 0.20)
+       [4] source: menu_drinks.txt | section: TEA AND OTHER THINGS (distance: 0.20)
+       [5] source: menu_food.txt | section: ALL DAY PLATES (distance: 0.20)
+  -> asking the LLM to answer from them...
+
+[Answer]
+$3.20
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'oat milk', 'top_k': 5})
+  -> got the search results
+       [1] source: allergens.txt | section: WITHOUT MILK (distance: 0.14)
+       [2] source: menu_drinks.txt | section: TEA AND OTHER THINGS (distance: 0.19)
+       [3] source: staff_handbook.txt | section: CLOSING (distance: 0.21)
+       [4] source: allergens.txt | section: WITHOUT ANIMAL PRODUCTS (distance: 0.21)
+       [5] source: menu_food.txt | section: ALL DAY PLATES (distance: 0.21)
+  -> asking the LLM to answer from them...
+
+[Answer]
+Yes—we have oat milk available at no extra charge.
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'power sockets laptop charge', 'top_k': 5})
+  -> got the search results
+       [1] source: faq.txt | section: POWER OUTLETS (distance: 0.20)
+       [2] source: faq.txt | section: IS THERE WIRELESS INTERNET? (distance: 0.21)
+       [3] source: hours_access.txt | section: PARKING AND BICYCLES (distance: 0.21)
+       [4] source: menu_food.txt | section: ALL DAY PLATES (distance: 0.21)
+       [5] source: faq.txt | section: TAKEAWAY (distance: 0.21)
+  -> asking the LLM to answer from them...
+
+[Answer]
+Yes—there are power outlets available. You’ll find six sockets along the window bench and two more beside the shelf of second‑hand books, so you can plug in your laptop there.
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'dog', 'top_k': 5})
+  -> got the search results
+       [1] source: faq.txt | section: ANIMALS (distance: 0.17)
+       [2] source: allergens.txt | section: WITHOUT ANIMAL PRODUCTS (distance: 0.22)
+       [3] source: staff_handbook.txt | section: WHAT TO WEAR (distance: 0.22)
+       [4] source: faq.txt | section: DO YOU TAKE RESERVATIONS? (distance: 0.23)
+       [5] source: allergens.txt | section: PLEASE TELL US (distance: 0.23)
+  -> asking the LLM to answer from them...
+
+[Answer]
+Yes—you may bring your dog, but it’s only allowed on the small terrace at the top of the stairs. Dogs aren’t permitted inside the dining room. (Assistance animals are welcome everywhere.)
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'founder name origin of name cafe', 'top_k': 5})
+  -> got the search results
+       [1] source: story.txt | section: THE OWNER (distance: 0.20)
+       [2] source: story.txt | section: THE NAME (distance: 0.20)
+       [3] source: menu_drinks.txt | section: BREWED COFFEE (distance: 0.20)
+       [4] source: story.txt | section: THE NEIGHBOURHOOD (distance: 0.21)
+       [5] source: story.txt | section: THE ROASTING (distance: 0.22)
+  -> asking the LLM to answer from them...
+
+[Answer]
+The café was opened by Mira Halloran. Its name, “The Wandering Kettle,” comes from a kettle that belonged to Mira’s grandmother in Cork – a dented kettle that has been moved between four addresses and now sits on the shelf above the till, giving the shop its name.
+
+Question:   -> sending the question and the tools to the LLM...
+  -> tool call: search({'query': 'student discount', 'top_k': 5})
+  -> got the search results
+       [1] source: menu_drinks.txt | section: TEA AND OTHER THINGS (distance: 0.20)
+       [2] source: menu_food.txt | section: PASTRY CASE (distance: 0.21)
+       [3] source: faq.txt | section: TAKEAWAY (distance: 0.21)
+       [4] source: menu_food.txt | section: SANDWICHES (distance: 0.21)
+       [5] source: menu_drinks.txt | section: BREWED COFFEE (distance: 0.21)
+  -> asking the LLM to answer from them...
+
+[Answer]
+The provided materials do not mention a student discount, so it appears that the Wandering Kettle does not offer one (or at least it isn’t advertised in the menus or FAQ).
+
+Question: Bye.
