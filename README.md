@@ -1,154 +1,118 @@
----
-title: "MCP RAG from scratch"
-description: "Understand MCP by writing it yourself. Build an MCP server and client by hand, from raw JSON-RPC over stdio to a working RAG loop with ChromaDB and a local LLM on Ollama. Free, open source, educational. English and Japanese."
-permalink: /
----
-![MCP RAG from scratch](docs/images/top.png)
+# The Wandering Kettle: Knowledge Assistant Bot
 
-# MCP RAG from scratch
+A question-answering assistant for a fictional café: vector search (ChromaDB),
+retrieval exposed through MCP, RAG with an LLM, and an iterative ReAct agent.
 
-**English** · [日本語](README-jp.md)
+AI Engineering practical assignment by **Mir Ahmed (23i-0142)**.
+Instructor: Dr. Farhan Feroz.
 
-> The documentation reads better on **[GitHub Pages](https://t-ishii66.github.io/mcp-rag-from-scratch/)**.
+## Credit
 
-This is hands-on material for **writing MCP and RAG yourself and understanding how they work**.
+Built on [t-ishii66/mcp-rag-from-scratch](https://github.com/t-ishii66/mcp-rag-from-scratch)
+([course page](https://t-ishii66.github.io/mcp-rag-from-scratch/)). The first commit
+is the starter code unmodified (docs, images and Docker files left out); every later
+commit is a change made for the assignment. `git log --stat` shows them.
 
-<!-- SEO intro added by setup-github-pages; review and adjust -->
+## What changed from the starter
 
-If you have ever wanted to **build your own MCP server** — see what the
-**Model Context Protocol** actually sends on the wire, understand how
-**JSON-RPC** and **tool calling** fit together, or learn **RAG** by working
-through a small but real example — this course is for you. It covers
-**ChromaDB** vector search, sentence embeddings, and running a **local LLM**
-with **Ollama**, all on your own machine.
+| Change | Files |
+|---|---|
+| Section chunking with `source` and `section` metadata | `src/server/indexer.py`, `src/server/main.py` |
+| Before/after retrieval comparison | `steps/05_retrieval_compare.py` |
+| Groq API instead of Ollama, with wait-and-retry on rate limits | `src/client/llm.py`, `src/client/main.py`, `steps/04_rag.py` |
+| Iterative ReAct agent | `src/client/agent.py` |
+| Tests for chunking, the agent and the retry; Windows temp-folder fix | `tests/` |
+| Runs directly on Windows, without Docker | this README |
 
-<!-- /SEO intro -->
+**Why Groq, not Ollama:** the development PC has 7.8 GB of RAM, a 2-core CPU and no
+dedicated GPU, so local inference would have been slow and tight on memory. Groq's
+free API runs `openai/gpt-oss-20b`, which supports tool calling. Search, embeddings
+and the MCP server still run locally. Questions and retrieved passages are sent to
+Groq.
 
-You may have used an MCP-capable tool, but what happens inside is not visible.
-In this project, you write both the client and the server yourself.
-We go as far as assembling the JSON-RPC messages by hand, one line at a time.
+## Setup (Windows, PowerShell)
 
-Everything stays local, and no API key is needed.
+Needs Python 3.14, Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Docker is not needed.
 
----
+Optional: to keep caches, temp files and models off the C: drive, set these first in
+each PowerShell window (change the paths to suit; the folders must exist):
 
-## Documentation
-
-| # | Page | Contents |
-|---|-------|------|
-| 1 | [What you need and installing Docker](docs/en/01-setup.md) | Checking the resources you need, and installing Docker |
-| 2 | [Docker primer](docs/en/02-docker-basics.md) | Containers, images, volumes, Compose. Skippable if you are used to it |
-| 3 | [Setting up a working environment](docs/en/03-environment.md) | The two containers, where the data lives, day-to-day operations, checking that it works |
-| 4 | [Running ChromaDB](docs/en/04-chromadb.md) | Reading and running the Step 1 code |
-| 5 | [Building the database and preparing a search function](docs/en/05-chromadb-persist.md) | Building it on disk ahead of time, and preparing `search()` |
-| 6 | [Speaking MCP in raw JSON-RPC](docs/en/06-mcp-protocol.md) | Step 2. Looking at the protocol one line at a time |
-| 7 | [Writing MCP with the SDK](docs/en/07-mcp-sdk.md) | Step 3. Writing the server and the client in code |
-| 8 | [Setting up Ollama](docs/en/08-ollama-setup.md) | Downloading the model, and checking that it works on its own |
-| 9 | [The relationship between MCP and Ollama](docs/en/09-mcp-and-ollama.md) | The structure of the whole. How the LLM chooses a tool |
-| 10 | [Completing RAG](docs/en/10-rag.md) | Step 4. Putting the LLM on, and the whole thing connects |
-| 11 | [Running the finished version interactively](docs/en/11-interactive-client.md) | Running the interactive client in `src/`, and looking back over the whole |
-
-1 goes as far as installing Docker. 2 is a primer on Docker itself, and
-this project does not appear in it. **You can skip it if you are used to Docker.**
-
-In 3 you set up the environment and confirm it as far as `pytest` passing.
-
-4 and 5 are ChromaDB. **They stop at the extent needed for reading MCP.**
-Read through 5, and the search side is complete; MCP starts from Step 2.
-
-6 and 7 are the heart of MCP. From 8 through 10 you put the LLM on, and in 11 you make it interactive.
-
----
-
-## The code you run
-
-Alongside the chapters, we provide **a single file that runs independently** for each stage.
-As you read, run the corresponding Step.
-
-| Step | File | What it builds | LLM |
-|------|---------|---------|-----|
-| 1 | `steps/01_chromadb.py` | **ChromaDB** — put documents in, and take out the ones close to a question | Not needed |
-| 2 | `steps/02_mcp_raw.py` | **MCP** — call that search from another process, in raw JSON-RPC | Not needed |
-| 3 | `steps/03_mcp_sdk.py` | **MCP** — write the same thing with the official SDK | Not needed |
-| 4 | `steps/04_rag.py` | **RAG** — hand the retrieved documents to the LLM and have it write the answer | Needed |
-
-
----
-
-## How to run it
-
-Running and testing happen in a Docker Ubuntu container.
-
-```bash
-docker compose up -d
-docker compose exec app uv run python steps/01_chromadb.py
+```powershell
+$env:TEMP = $env:TMP = 'E:\ai\temp'; $env:UV_CACHE_DIR = 'E:\ai\cache\uv'; $env:HF_HOME = 'E:\ai\cache\huggingface'
 ```
 
-For setting up the environment, handling Ollama, and what to do when you run into trouble, see
-**[What you need and installing Docker](docs/en/01-setup.md)**.
-If you are unfamiliar with Docker itself, **[Docker primer](docs/en/02-docker-basics.md)** comes first.
+ChromaDB's default model (about 170 MB, used only by some tests) always goes to
+`%USERPROFILE%\.cache\chroma`. A directory junction can move it to another drive.
 
----
+1. Install the packages (about 1 GB, CPU-only PyTorch):
 
-## What is being searched
+   ```powershell
+   uv sync
+   ```
 
-The 7 material files of the fictional cafe **The Wandering Kettle**, in `data/documents/`.
+2. Add your Groq API key. Create it at <https://console.groq.com/keys>, then:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Open `.env` in Notepad and paste the key after `GROQ_API_KEY=`. Git ignores `.env`.
+   If `.env` already exists, edit it instead of copying over it.
+
+3. Build the index (the first run downloads the embedding model, about 470 MB):
+
+   ```powershell
+   uv run python -m server.indexer
+   ```
+
+## Run each part
+
+| Part | Command | Needs a key |
+|---|---|---|
+| A: vector database example | `uv run python steps/01_chromadb.py` | no |
+| A: before/after chunking | `uv run python steps/05_retrieval_compare.py --text` | no |
+| A: your own queries (add ` /3` for top 3) | `uv run python tools/query_chromadb.py` | no |
+| B: raw JSON-RPC | `uv run python steps/02_mcp_raw.py` | no |
+| B: MCP SDK | `uv run python steps/03_mcp_sdk.py` | no |
+| C: one RAG question | `uv run python steps/04_rag.py "Do you have oat milk?"` | yes |
+| C: interactive | `uv run python -m client.main` | yes |
+| D: ReAct agent, challenge request | `uv run python -m client.agent` | yes |
+| D: your own question | `uv run python -m client.agent "How much is a flat white?"` | yes |
+| D: safe stop at the step limit | `uv run python -m client.agent --max-steps 1` | yes |
+| Tests (no key needed) | `uv run pytest` | no |
+
+## Architecture
 
 ```
-allergens.txt      faq.txt           hours_access.txt
-menu_drinks.txt    menu_food.txt     staff_handbook.txt
-story.txt
+user question
+     |
+client (src/client)  <-- HTTPS -->  Groq LLM: chooses a tool, or answers
+     |
+     | MCP: JSON-RPC 2.0 over stdio
+     v
+server (src/server): search, list_documents, get_document
+     |
+ChromaDB (35 section chunks, multilingual-e5-small embeddings)
 ```
 
-The menu, opening hours, FAQ, allergy information, notes for staff, and how the shop came about.
+The LLM never runs a tool. It returns a tool name and arguments, and the client
+calls the MCP server. The agent also checks them before the call.
 
-The reason it is a shop that does not exist is that if the LLM answers from knowledge it has already learned,
-you can no longer tell whether the search is working.
+## ReAct agent safeguards
 
-The data is in English, but **you can look things up by asking in Japanese too**.
-That is because we use a multilingual embedding model, and this in itself
-makes for an easy-to-grasp demonstration that "vector search is not keyword matching".
+- Step limit (default 8) with a safe stop message
+- Unknown tool names, invalid JSON and arguments that do not match the tool's
+  schema are returned to the LLM as `ERROR:` observations
+- MCP tool failures and calls that Groq rejects are also fed back, not fatal
+- The prompt requires cited facts and a separate "not found" list. This guides the
+  model; it does not guarantee a grounded answer.
 
-```bash
-docker compose exec app uv run python tools/query_chromadb.py
-```
+## Groq free-plan limits
 
-```
-query> 犬を連れて行ってもいいですか？
-
---- Search results (1 items) ---
-  [1] distance=0.2449  source=faq.txt
-      CAN I STAY AND WORK?
-
-The Wandering Kettle - Questions We Get Asked
-...
-```
-
-Asked in Japanese, and the English `faq.txt` was retrieved.
-Since **one file is one item**, what comes back is the whole file. The part about dogs is inside it.
-
-Swap out the `.txt` files in `data/documents/`, and it becomes a search tool for a different purpose as it is.
-
----
-
-## Tech stack
-
-| Category | What is used |
-|---------|---------|
-| Language | Python 3.11+ |
-| MCP | The `mcp` official Python SDK v2 |
-| Vector DB | ChromaDB |
-| Embedding model | `intfloat/multilingual-e5-small` |
-| LLM | Ollama (Step 4 only) |
-| Package management | uv |
-| Runtime environment | Docker (Ubuntu 24.04) |
-
----
-
-## Tests
-
-```bash
-docker compose exec app uv run pytest
-```
-
-They all pass even without Ollama.
+Per [Groq's rate-limit page](https://console.groq.com/docs/rate-limits) (checked
+29 November 2026), `openai/gpt-oss-20b`: 30 requests/min, 1,000 requests/day,
+8,000 tokens/min, 200,000 tokens/day. Your account's own values are on the
+[limits page](https://console.groq.com/settings/limits). On a 429 the client waits
+for the time in `retry-after` and tries again, up to 5 times; if asked to wait more
+than 120 seconds (usually a daily limit) it stops with an error.
