@@ -2,15 +2,17 @@
 name = "mcp-rag-server"
 version = "0.1.0"
 description = "A teaching project: MCP and RAG built from scratch"
-readme = "README-jp.md"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # v2 replaced FastMCP with MCPServer. v1 is not compatible.
     "mcp>=2.0.0",
     "chromadb>=0.4.0",
-    "ollama>=0.4.0",
     "sentence-transformers>=2.2.0",
     "torch>=2.0.0",
+    "groq>=1.7.0",
+    "python-dotenv>=1.2.2",
+    "jsonschema>=4.26.0",
 ]
 
 [project.scripts]

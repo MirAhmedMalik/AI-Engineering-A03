@@ -5,8 +5,9 @@ The LLM arrives here. Everything before this was the retrieval half; this
 adds the model that reads what came back and writes the answer.
 
     uv run python steps/04_rag.py
+    uv run python steps/04_rag.py "Do you have oat milk?"
 
-Ollama is called twice, and the two calls want different things:
+The LLM (Groq) is called twice, and the two calls want different things:
 
     1. question + tool definitions  ->  "call search with these arguments"
     2. question + search results     ->  the answer
@@ -16,14 +17,17 @@ call over MCP.
 """
 
 import asyncio
+import json
 import os
 import subprocess
+import sys
 
-import ollama
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:1.7b")
+from client.llm import chat
+from client.main import mcp_tools_to_llm_format
+from server.config import CONFIG
 
 SERVER = StdioServerParameters(
     command="uv",
@@ -31,28 +35,14 @@ SERVER = StdioServerParameters(
     env=dict(os.environ),
 )
 
-QUESTION = "Can I bring my dog to the cafe?"
-
-
-def to_ollama_format(tools: list) -> list[dict]:
-    """Repack the MCP tool definitions into the shape Ollama expects."""
-    return [
-        {
-            "type": "function",
-            "function": {
-                "name": tool.name,
-                "description": tool.description,
-                "parameters": tool.input_schema,
-            },
-        }
-        for tool in tools
-    ]
+QUESTION = " ".join(sys.argv[1:]) or "Can I bring my dog to the cafe?"
 
 
 async def main() -> None:
     print("=" * 72)
     print("Step 4: RAG")
     print("=" * 72)
+    print(f"Model: {CONFIG['llm_model']} (Groq)")
     print(f"\nQuestion: {QUESTION}")
 
     async with stdio_client(SERVER, errlog=subprocess.DEVNULL) as (read, write):
@@ -60,10 +50,10 @@ async def main() -> None:
             await session.initialize()
 
             # =================================================================
-            # [1] Ask the server what it offers, and repack it for Ollama
+            # [1] Ask the server what it offers, and repack it for the LLM
             # =================================================================
             tools = (await session.list_tools()).tools
-            ollama_tools = to_ollama_format(tools)
+            llm_tools = mcp_tools_to_llm_format(tools)
             print(f"\n[1] tools from the server: {[t.name for t in tools]}")
 
             # =================================================================
@@ -72,24 +62,17 @@ async def main() -> None:
             # What comes back is a request to call a tool, not a result.
             # =================================================================
             print("\n[2] asking the LLM what to do")
-            # Thinking is left on. qwen3:1.7b picks the tool far more reliably
-            # when it is allowed to reason first.
-            decision = ollama.chat(
-                model=MODEL,
-                messages=[{"role": "user", "content": QUESTION}],
-                tools=ollama_tools,
-            )
+            decision = chat([{"role": "user", "content": QUESTION}], tools=llm_tools)
 
-            # ollama returns objects, not dicts. message.tool_calls is None
-            # when the model chose to answer instead of calling anything.
-            calls = decision.message.tool_calls
-            if not calls:
+            # tool_calls is None when the model chose to answer instead of
+            # calling anything.
+            if not decision.tool_calls:
                 print("    the LLM answered without the tool:")
-                print(f"    {decision.message.content}")
+                print(f"    {decision.content}")
                 return
 
-            name = calls[0].function.name
-            arguments = calls[0].function.arguments
+            name = decision.tool_calls[0].function.name
+            arguments = json.loads(decision.tool_calls[0].function.arguments or "{}")
             print(f"    it asked for: {name}({arguments})")
 
             # =================================================================
@@ -99,6 +82,9 @@ async def main() -> None:
             result = await session.call_tool(name, arguments)
             passages = result.content[0].text
             print(f"    got {len(passages)} characters back")
+            for line in passages.splitlines():
+                if line.startswith("[") and "source:" in line:
+                    print(f"      {line}")
 
             # =================================================================
             # [4] Second call: hand the question and the passages to the LLM
@@ -110,16 +96,12 @@ async def main() -> None:
                 f"[Question]\n{QUESTION}\n\n"
                 "[Answer]"
             )
-            answer = ollama.chat(
-                model=MODEL,
-                messages=[{"role": "user", "content": prompt}],
-                think=False,
-            )
+            answer = chat([{"role": "user", "content": prompt}])
 
     print("\n" + "=" * 72)
     print("Answer")
     print("=" * 72)
-    print(answer.message.content.strip())
+    print(answer.content.strip())
 
 
 if __name__ == "__main__":

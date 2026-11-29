@@ -24,8 +24,8 @@ CONFIG = {
         PROJECT_ROOT / "chroma_db"
     )),
 
-    # Which model Ollama should run
-    "ollama_model": os.environ.get("OLLAMA_MODEL", "qwen3:1.7b"),
+    # Which Groq model to use (it must support tool calling)
+    "llm_model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b"),
 
     # The embedding model. Downloaded from Hugging Face on first use, ~470MB.
     "embedding_model": "intfloat/multilingual-e5-small",

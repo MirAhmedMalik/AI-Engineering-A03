@@ -15,7 +15,7 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from client.main import mcp_tools_to_ollama_format
+from client.main import mcp_tools_to_llm_format
 
 
 class TestIntegration:
@@ -50,8 +50,8 @@ class TestIntegration:
                 assert "search" in [t.name for t in mcp_tools]
 
                 # The definitions reach the LLM in this shape
-                ollama_tools = mcp_tools_to_ollama_format(mcp_tools)
-                assert ollama_tools[0]["function"]["name"] == "search"
+                llm_tools = mcp_tools_to_llm_format(mcp_tools)
+                assert llm_tools[0]["function"]["name"] == "search"
 
                 # Stand in for the LLM: this is what it answers with
                 tool_call = {"name": "search", "arguments": {"query": "opening hours"}}
