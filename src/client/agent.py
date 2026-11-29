@@ -6,6 +6,7 @@ Each iteration:
     action                this program (not the LLM) runs the chosen MCP tool
     observation           the result is added to the history for the next turn
 It ends when the LLM answers without asking for a tool, or at the step limit.
+An allergy answer is accepted only after check_allergy_coverage() passes.
 
 Usage:
     uv run python -m client.agent                       # the challenge request
@@ -18,7 +19,10 @@ import asyncio
 import functools
 import json
 import os
+import re
 import subprocess
+import unicodedata
+from collections import Counter
 
 import groq
 import jsonschema
@@ -34,7 +38,9 @@ CHALLENGE = (
     "options are available, and are there any allergy considerations I should "
     "know about?"
 )
-MAX_STEPS = 8
+MAX_STEPS = 10
+# Questions and searches about these topics need complete evidence.
+ALLERGY_WORDS = re.compile(r"allerg|intoleran|dietary", re.IGNORECASE)
 # How much of a tool result to show in the trace. The LLM always gets all of it.
 TRACE_CHARS = 700
 
@@ -51,6 +57,8 @@ How to work:
 - Search results are only the few closest sections, not everything. When a part
   asks for all options or all considerations on a topic, find which file covers
   it and read the whole file with get_document before answering.
+- For allergy or dietary questions: first search for allergies, then read the
+  whole file those results come from, and cite every section heading in it.
 - Only report something as not found after you have searched for that exact
   topic. When every part has been covered this way, answer without calling a tool.
 
@@ -124,6 +132,60 @@ def sources(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("[") and "source:" in line]
 
 
+def normalise(text: str) -> str:
+    """Upper case with plain single spaces, for comparing section headings."""
+    return " ".join(unicodedata.normalize("NFKC", text).upper().split())
+
+
+def check_allergy_coverage(question: str, calls: list[tuple], answer: str) -> str | None:
+    """
+    Check that an allergy answer rests on the whole allergy document.
+
+    Top-K search returns only some sections, so the model could stop early and
+    leave one out. No file or section name is written into this check: both
+    come from the tool results.
+
+    Args:
+        question: what the user asked
+        calls: (tool name, arguments, result) for every tool call so far
+        answer: the final answer the LLM proposed
+
+    Returns:
+        None if the answer can be accepted, otherwise what is still missing.
+    """
+    if not ALLERGY_WORDS.search(question):
+        return None
+
+    # The allergy document is the file most often hit by the allergy searches.
+    hits = Counter()
+    for name, arguments, result in calls:
+        if name == "search" and ALLERGY_WORDS.search(str(arguments.get("query", ""))):
+            hits.update(re.findall(r"^\[\d+\] source: (\S+)", result, re.MULTILINE))
+    if not hits:
+        return "No search about allergies has returned results yet. Use search for it."
+    document = hits.most_common(1)[0][0]
+
+    full_text = next(
+        (result for name, arguments, result in calls
+         if name == "get_document" and arguments.get("name") == document
+         and not result.startswith("ERROR:")),
+        None,
+    )
+    if full_text is None:
+        return (f"Search showed only some sections of {document}. Read the whole file "
+                "with get_document before answering.")
+
+    # Headings are short lines in capitals, the same rule the indexer uses.
+    headings = [line.strip() for line in full_text.splitlines()
+                if len(line.strip()) < 40 and line.strip().isupper()]
+    missing = [h for h in headings if normalise(h) not in normalise(answer)]
+    if missing:
+        return (f"Your answer leaves out these sections of {document}: {'; '.join(missing)}. "
+                "Give the full answer again, with the facts from every section and each "
+                "section heading in its citation.")
+    return None
+
+
 async def run_agent(question: str, session, tools: list, ask_llm=chat,
                     max_steps: int = MAX_STEPS, log=print) -> str:
     """
@@ -147,6 +209,7 @@ async def run_agent(question: str, session, tools: list, ask_llm=chat,
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": question},
     ]
+    calls = []  # (tool name, arguments, result), used by the coverage check
 
     for step in range(1, max_steps + 1):
         log(f"\n{'=' * 72}\nITERATION {step}/{max_steps}   (history: {len(messages)} messages)\n{'=' * 72}")
@@ -155,14 +218,15 @@ async def run_agent(question: str, session, tools: list, ask_llm=chat,
         try:
             decision = ask_llm(messages, tools=llm_tools)
         except groq.BadRequestError as error:
-            # Groq itself rejects some bad tool calls (wrong name or arguments)
-            # before they reach this program.
-            if "tool" not in str(error).lower():
+            # Groq itself rejects some bad tool calls (wrong name or arguments),
+            # and model output it cannot parse, before they reach this program.
+            text = str(error).lower()
+            if "tool" not in text and "output_parse_failed" not in text:
                 raise
-            log(f"OBSERVATION: Groq rejected the tool call:\n{indent(shorten(str(error)))}")
+            log(f"OBSERVATION: Groq rejected the model's output:\n{indent(shorten(str(error)))}")
             messages.append({
                 "role": "user",
-                "content": "Your last tool call was rejected as invalid. Use only these tools: "
+                "content": "Your last reply was rejected as invalid. Use only these tools: "
                            f"{', '.join(tools_by_name)}, with arguments that match their schemas.",
             })
             continue
@@ -175,7 +239,16 @@ async def run_agent(question: str, session, tools: list, ask_llm=chat,
         if not decision.tool_calls:
             if decision.content and decision.content.strip():
                 log("DECISION: final answer (no tool requested)")
-                return decision.content.strip()
+                answer = decision.content.strip()
+                gap = check_allergy_coverage(question, calls, answer)
+                if gap is None:
+                    return answer
+                # Not accepted: the LLM sees why and chooses what to do next.
+                log(f"APPLICATION CHECK: answer not accepted.\n{indent(gap)}")
+                messages.append({"role": "assistant", "content": answer})
+                messages.append({"role": "user",
+                                 "content": f"Application check: answer not accepted. {gap}"})
+                continue
             log("DECISION: empty reply, asking again")
             messages.append({"role": "user", "content": "Call a tool or give the final answer."})
             continue
@@ -201,6 +274,12 @@ async def run_agent(question: str, session, tools: list, ask_llm=chat,
             observation = await execute_tool_call(
                 session, tools_by_name, call.function.name, call.function.arguments
             )
+            try:
+                arguments = json.loads(call.function.arguments or "{}")
+            except json.JSONDecodeError:
+                arguments = {}
+            if isinstance(arguments, dict):
+                calls.append((call.function.name, arguments, observation))
             found = sources(observation)
             if found:
                 log("SOURCES RETRIEVED:\n" + indent("\n".join(found)))

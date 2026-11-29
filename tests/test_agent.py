@@ -9,8 +9,9 @@ from types import SimpleNamespace
 
 import groq
 import httpx
+import pytest
 
-from client.agent import execute_tool_call, run_agent
+from client.agent import check_allergy_coverage, execute_tool_call, run_agent
 from client.llm import call_with_retry
 from server.main import mcp
 
@@ -38,9 +39,9 @@ class ScriptedLLM:
         return self.decisions.pop(0)
 
 
-async def run(llm, max_steps: int = 6) -> str:
+async def run(llm, max_steps: int = 6, question: str = "question") -> str:
     tools = await mcp.list_tools()
-    return await run_agent("question", mcp, tools, ask_llm=llm,
+    return await run_agent(question, mcp, tools, ask_llm=llm,
                            max_steps=max_steps, log=lambda text: None)
 
 
@@ -103,6 +104,76 @@ async def test_safe_stop_at_the_step_limit():
 
     assert "stopped after 3 steps" in answer
     assert len(llm.histories) == 3
+
+
+# A made-up file, so these tests do not depend on the real cafe documents.
+SEARCH_RESULT = (
+    "[1] source: diet.txt | section: ALPHA (distance: 0.10)\nfirst\n\n"
+    "[2] source: diet.txt | section: BETA (distance: 0.20)\nsecond\n\n"
+    "[3] source: other.txt | section: GAMMA (distance: 0.30)\nthird\n"
+)
+FULL_FILE = "Cafe - Diet\n\nALPHA\n\nfirst\n\nBETA\n\nsecond\n\nWITHOUT DELTA\n\nfourth\n"
+SEARCHED = ("search", {"query": "allergies"}, SEARCH_RESULT)
+READ = ("get_document", {"name": "diet.txt"}, FULL_FILE)
+
+
+def test_allergy_check_requires_search_then_whole_file_then_every_section():
+    question = "Any allergy considerations?"
+
+    assert "Use search" in check_allergy_coverage(question, [], "answer")
+    assert "Read the whole file" in check_allergy_coverage(question, [SEARCHED], "answer")
+
+    gap = check_allergy_coverage(question, [SEARCHED, READ], "[ALPHA] [BETA]")
+    assert "WITHOUT DELTA" in gap
+
+    # Case and the unusual spaces some models write do not matter.
+    complete = "[alpha] [Beta] [Without Delta]"
+    assert check_allergy_coverage(question, [SEARCHED, READ], complete) is None
+
+
+def test_allergy_check_ignores_other_questions_and_failed_reads():
+    assert check_allergy_coverage("What time do you open?", [], "answer") is None
+
+    failed = ("get_document", {"name": "diet.txt"}, "ERROR: the tool call failed")
+    gap = check_allergy_coverage("allergy?", [SEARCHED, failed], "answer")
+    assert "Read the whole file" in gap
+
+
+async def test_loop_rejects_an_early_allergy_answer():
+    """With the real documents: stopping after a search is not accepted."""
+    tools = {tool.name: tool for tool in await mcp.list_tools()}
+    full = await execute_tool_call(mcp, tools, "get_document", '{"name": "allergens.txt"}')
+    headings = [line for line in full.splitlines() if line and line.isupper()]
+    llm = ScriptedLLM(
+        tool_request("search", '{"query": "allergy"}', "call_1"),
+        final_answer("too early"),
+        tool_request("get_document", '{"name": "allergens.txt"}', "call_2"),
+        final_answer("only " + headings[0]),
+        final_answer("all: " + ", ".join(headings)),
+    )
+
+    answer = await run(llm, question="Any allergy considerations?")
+
+    assert answer.startswith("all:")
+    assert "WITHOUT MILK" in headings
+    assert "Read the whole file" in llm.histories[2][-1]["content"]
+    assert "WITHOUT MILK" in llm.histories[4][-1]["content"]
+
+
+@pytest.mark.parametrize("code", ["tool_use_failed", "output_parse_failed"])
+async def test_output_rejected_by_groq_does_not_crash(code):
+    request = httpx.Request("POST", "https://api.groq.com")
+    error = groq.BadRequestError(f"Error code: 400 - {code}",
+                                 response=httpx.Response(400, request=request), body=None)
+    replies = [error, final_answer("recovered")]
+
+    def llm(messages, tools=None):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    assert await run(llm) == "recovered"
 
 
 def test_rate_limit_waits_then_retries():

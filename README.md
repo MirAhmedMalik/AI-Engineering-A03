@@ -101,26 +101,50 @@ calls the MCP server. The agent also checks them before the call.
 
 ## ReAct agent safeguards
 
-- Step limit (default 8) with a safe stop message
+- Step limit (default 10) with a safe stop message
 - Unknown tool names, invalid JSON and arguments that do not match the tool's
   schema are returned to the LLM as `ERROR:` observations
-- MCP tool failures and calls that Groq rejects are also fed back, not fatal
+- MCP tool failures, and tool calls or output that Groq rejects, are fed back to
+  the LLM instead of ending the run
+- **Allergy coverage check** (`check_allergy_coverage`): when the question mentions
+  allergy, intolerance or dietary needs, a final answer is accepted only after the
+  agent has (1) searched on that topic, (2) read in full the file that most of
+  those results came from, and (3) named every section heading of that file. No
+  file or section name is written into the check. A rejected answer goes back to
+  the LLM with the reason, and the LLM chooses what to do next.
 - The prompt requires cited facts and a separate "not found" list. This guides the
   model; it does not guarantee a grounded answer.
 - The agent uses reasoning effort `medium` (the RAG client uses `low`)
 
-**Known limitation:** completeness varies between runs. In three runs of the
-challenge request with the final prompt and model, one covered every allergy
-section; the other two left out the `WITHOUT MILK` section.
+**Known limitation:** the coverage check is narrow and uses up steps. It starts
+only on those words (not on "I can't eat dairy"), looks at one file, and checks
+that headings are cited, not that the facts under them are right. In the final
+runs the agent needed 8 or 9 of its 10 steps, so a few wasted searches can end in
+the safe stop.
+
+## Challenge request results
+
+| Code | Runs | Result |
+|---|---|---|
+| Before the check | 3 | 1 cited every allergy section; 2 left out `WITHOUT MILK` |
+| Check, first version | 3 | 1 crashed on a Groq `output_parse_failed` error; 2 cited all 7 sections but needed all 10 steps |
+| Final (crash fixed, one prompt line added) | 3 | All finished and cited all 7 sections, in 8, 9 and 9 steps. In each, the check rejected an earlier answer |
+
+Three runs is a small sample.
 
 ## Saved terminal output
 
 `outputs/` holds real runs from 29 November 2026. `A_*`, `B_*` need no key.
 `C_*` are the RAG runs (piped input, so the typed questions are not echoed).
-`D_agent_challenge.txt` is the complete challenge trace,
-`D_agent_incomplete_run.txt` a run that missed dairy, and
-`D_agent_first_prompt.txt` an earlier run with the first prompt on
-`openai/gpt-oss-20b`.
+
+- `D_agent_challenge.txt`, `D_agent_challenge_run2.txt`, `..._run3.txt`: the three
+  final-code runs (the first is traced in the report)
+- `D_agent_simple.txt`, `D_agent_safe_stop.txt`: the two stopping cases
+- `allergy_check_first_round/`: the three runs of the first version, and the
+  error that ended run 1
+- `D_agent_incomplete_run.txt`: a run from before the check that missed dairy
+- `D_agent_first_prompt.txt`: an early run with the first prompt on
+  `openai/gpt-oss-20b`
 
 ## Groq free-plan limits
 

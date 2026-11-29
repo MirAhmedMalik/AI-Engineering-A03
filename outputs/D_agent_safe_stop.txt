@@ -13,7 +13,9 @@ REASONING:
     2. What food options are available? (menu)
     3. Any allergy considerations? (allergy info)
     
-    We need to search each. Let's start with search for "outside seating cat" or "pets"
+    We must search each part separately.
+    
+    First, search for outdoor seating pets.
 DECISION: call a tool
 ACTION: search
 ARGUMENTS: {"query":"outside seating cat","top_k":5}
