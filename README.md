@@ -132,6 +132,28 @@ the safe stop.
 
 Three runs is a small sample.
 
+### Fact check of the three final answers
+
+Each answer was read against `allergens.txt`, `faq.txt` and `menu_food.txt`.
+Correct in all three: the dog rule; the 13 food names; the milk, egg and peanut
+facts; no gluten-free bread; wheat in all pastries. No answer says that cats are
+or are not allowed, and every cited section exists in the cited file. **None of
+the three answers is fully faithful:**
+
+| Answer says or leaves out | What the documents say | Runs |
+|---|---|---|
+| Barley warning without "ask on the day" | The soup sometimes uses a barley stock, "so ask on the day" | 1, 2, 3 |
+| Severe nut allergy "cannot be guaranteed", without naming the pastry case | No item **from the pastry case** can be promised free of traces | 1, 2, 3 |
+| "Outside seating" label; run 1 also says dogs are mentioned "regarding outdoor seating" | Dogs are welcome on a terrace. No document mentions outdoor or terrace seating | 1, 2, 3 (quoted phrase: 1) |
+| "most soups" are plant based | "Most days the soup is" (one soup that changes daily) | 1, 3 |
+| Tell the register, without "before you order" | "Tell the person at the register before you order" | 2, 3 |
+| Soup "may contain barley stock", without "sometimes" | "sometimes uses a stock that contains barley" | 3 |
+| Plant-based list without "at the moment" | "Fully plant based at the moment" | 2, 3 |
+| "All preparation surfaces ... are shared" | There is one preparation surface | 1 |
+
+The first two matter for safety. The coverage check does not catch any of these:
+it made the answers cover every section, not report each one accurately.
+
 ## Saved terminal output
 
 `outputs/` holds real runs from 29 November 2026. `A_*`, `B_*` need no key.

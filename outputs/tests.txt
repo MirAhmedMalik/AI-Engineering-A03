@@ -1,8 +1,23 @@
-﻿..............................                                           [100%]
+============================= test session starts =============================
+platform win32 -- Python 3.14.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: E:\ai\wandering-kettle-assistant
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.14.2, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 30 items
+
+tests\test_agent.py ............                                         [ 40%]
+tests\test_chromadb.py ...                                               [ 50%]
+tests\test_client.py .                                                   [ 53%]
+tests\test_indexer.py ....                                               [ 66%]
+tests\test_integration.py ..                                             [ 73%]
+tests\test_mcp_server.py ........                                        [100%]
+
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\chromadb\telemetry\opentelemetry\__init__.py:128
   E:\ai\wandering-kettle-assistant\.venv\Lib\site-packages\chromadb\telemetry\opentelemetry\__init__.py:128: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
     if asyncio.iscoroutinefunction(f):
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-30 passed, 1 warning in 180.12s (0:03:00)
+================== 30 passed, 1 warning in 212.56s (0:03:32) ==================
