@@ -161,9 +161,19 @@ def check_allergy_coverage(question: str, calls: list[tuple], answer: str) -> st
     for name, arguments, result in calls:
         if name == "search" and ALLERGY_WORDS.search(str(arguments.get("query", ""))):
             hits.update(re.findall(r"^\[\d+\] source: (\S+)", result, re.MULTILINE))
-    if not hits:
-        return "No search about allergies has returned results yet. Use search for it."
-    document = hits.most_common(1)[0][0]
+    if hits:
+        document = hits.most_common(1)[0][0]
+    else:
+        # No search is needed if a file already read in full says in its title
+        # that it is about this topic. A passing mention further down is not enough.
+        document = next(
+            (arguments.get("name") for name, arguments, result in calls
+             if name == "get_document" and not result.startswith("ERROR:")
+             and ALLERGY_WORDS.search(result.strip().partition("\n")[0])),
+            None,
+        )
+        if document is None:
+            return "No search about allergies has returned results yet. Use search for it."
 
     full_text = next(
         (result for name, arguments, result in calls

@@ -5,13 +5,13 @@ configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.14.2, asyncio-1.4.0
 asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collected 30 items
+collected 32 items
 
-tests\test_agent.py ............                                         [ 40%]
-tests\test_chromadb.py ...                                               [ 50%]
-tests\test_client.py .                                                   [ 53%]
-tests\test_indexer.py ....                                               [ 66%]
-tests\test_integration.py ..                                             [ 73%]
+tests\test_agent.py ..............                                       [ 43%]
+tests\test_chromadb.py ...                                               [ 53%]
+tests\test_client.py .                                                   [ 56%]
+tests\test_indexer.py ....                                               [ 68%]
+tests\test_integration.py ..                                             [ 75%]
 tests\test_mcp_server.py ........                                        [100%]
 
 ============================== warnings summary ===============================
@@ -20,4 +20,4 @@ tests\test_mcp_server.py ........                                        [100%]
     if asyncio.iscoroutinefunction(f):
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-================== 30 passed, 1 warning in 212.56s (0:03:32) ==================
+================== 32 passed, 1 warning in 67.42s (0:01:07) ===================

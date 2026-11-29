@@ -139,6 +139,35 @@ def test_allergy_check_ignores_other_questions_and_failed_reads():
     assert "Read the whole file" in gap
 
 
+def test_allergy_check_accepts_a_titled_file_read_without_a_search():
+    question = "Any allergy considerations?"
+    titled = ("get_document", {"name": "diet.txt"},
+              FULL_FILE.replace("Cafe - Diet", "Cafe - Dietary Notes"))
+
+    assert "WITHOUT DELTA" in check_allergy_coverage(question, [titled], "[ALPHA] [BETA]")
+    assert check_allergy_coverage(question, [titled], "ALPHA BETA WITHOUT DELTA") is None
+
+    # A passing mention below the title does not make it the allergy file.
+    mention = ("get_document", {"name": "faq.txt"},
+               "\nCafe - Questions\n\nFOOD\n\nTell us about any allergy.\n")
+    assert "Use search" in check_allergy_coverage(question, [mention], "FOOD")
+
+
+async def test_loop_accepts_the_allergy_file_read_without_a_search():
+    """The case from a failed live run: whole file read, never searched for."""
+    tools = {tool.name: tool for tool in await mcp.list_tools()}
+    full = await execute_tool_call(mcp, tools, "get_document", '{"name": "allergens.txt"}')
+    headings = [line for line in full.splitlines() if line and line.isupper()]
+    llm = ScriptedLLM(
+        tool_request("get_document", '{"name": "allergens.txt"}'),
+        final_answer("all: " + ", ".join(headings)),
+    )
+
+    answer = await run(llm, max_steps=2, question="Any allergy considerations?")
+
+    assert answer.startswith("all:")
+
+
 async def test_loop_rejects_an_early_allergy_answer():
     """With the real documents: stopping after a search is not accepted."""
     tools = {tool.name: tool for tool in await mcp.list_tools()}

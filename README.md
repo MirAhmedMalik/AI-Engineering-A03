@@ -107,20 +107,23 @@ calls the MCP server. The agent also checks them before the call.
 - MCP tool failures, and tool calls or output that Groq rejects, are fed back to
   the LLM instead of ending the run
 - **Allergy coverage check** (`check_allergy_coverage`): when the question mentions
-  allergy, intolerance or dietary needs, a final answer is accepted only after the
-  agent has (1) searched on that topic, (2) read in full the file that most of
-  those results came from, and (3) named every section heading of that file. No
-  file or section name is written into the check. A rejected answer goes back to
-  the LLM with the reason, and the LLM chooses what to do next.
+  allergy, intolerance or dietary needs, a final answer is accepted only if
+  (1) the agent has identified the file on that topic, (2) read it in full, and
+  (3) named every section heading of it. The file is the one most of the agent's
+  searches on that topic hit. If it made no such search, a file it read in full
+  counts when its title line mentions the topic. No file or section name is
+  written into the check. A rejected answer goes back to the LLM with the reason,
+  and the LLM chooses what to do next.
 - The prompt requires cited facts and a separate "not found" list. This guides the
   model; it does not guarantee a grounded answer.
 - The agent uses reasoning effort `medium` (the RAG client uses `low`)
 
-**Known limitation:** the coverage check is narrow and uses up steps. It starts
-only on those words (not on "I can't eat dairy"), looks at one file, and checks
-that headings are cited, not that the facts under them are right. In the final
-runs the agent needed 8 or 9 of its 10 steps, so a few wasted searches can end in
-the safe stop.
+**Known limitation:** the coverage check is narrow, and a run can still end with
+no answer. It starts only on those words (not on "I can't eat dairy"), looks at
+one file, and checks that headings are cited, not that the facts under them are
+right. Rejected model output and repeated searches still use up steps. The
+title-line fallback works here because `allergens.txt` has "Dietary" in its
+title; a file without such a word would still need a search.
 
 ## Challenge request results
 
@@ -128,31 +131,42 @@ the safe stop.
 |---|---|---|
 | Before the check | 3 | 1 cited every allergy section; 2 left out `WITHOUT MILK` |
 | Check, first version | 3 | 1 crashed on a Groq `output_parse_failed` error; 2 cited all 7 sections but needed all 10 steps |
-| Final (crash fixed, one prompt line added) | 3 | All finished and cited all 7 sections, in 8, 9 and 9 steps. In each, the check rejected an earlier answer |
+| Check, second version (crash fixed, one prompt line) | 3 | All cited all 7 sections, in 8, 9 and 9 steps |
+| Same code, a later live run by me | 1 | **Failed:** step limit, no answer. See `outputs/user_run_step_limit.md` |
+| Current code (title-line fallback) | 3 | All finished and cited all 7 sections, in 9, 8 and 7 steps |
 
-Three runs is a small sample.
+The failed run lost a step to a parse error and others to repeated cat searches.
+It read `allergens.txt` at step 8, but had never searched for allergies, so the
+check did not accept step 9 and the limit was reached at step 10.
 
-### Fact check of the three final answers
+**What the three current runs do not show:** all three searched for allergens at
+step 5, so none used the new fallback. The fallback is covered only by tests with
+a scripted LLM, one of which replays "read the file, never searched". No parse
+error occurred in these three runs. Three runs is a small sample.
+
+### Fact check of the three current answers
 
 Each answer was read against `allergens.txt`, `faq.txt` and `menu_food.txt`.
-Correct in all three: the dog rule; the 13 food names; the milk, egg and peanut
-facts; no gluten-free bread; wheat in all pastries. No answer says that cats are
-or are not allowed, and every cited section exists in the cited file. **None of
-the three answers is fully faithful:**
+Correct in all three: the 13 food names (and run 3's prices); the milk, egg and
+peanut facts; no gluten-free bread; wheat in all pastries. No answer says that
+cats are or are not allowed, and all 7 allergy sections are cited. **None of the
+three answers is fully faithful:**
 
 | Answer says or leaves out | What the documents say | Runs |
 |---|---|---|
 | Barley warning without "ask on the day" | The soup sometimes uses a barley stock, "so ask on the day" | 1, 2, 3 |
-| Severe nut allergy "cannot be guaranteed", without naming the pastry case | No item **from the pastry case** can be promised free of traces | 1, 2, 3 |
-| "Outside seating" label; run 1 also says dogs are mentioned "regarding outdoor seating" | Dogs are welcome on a terrace. No document mentions outdoor or terrace seating | 1, 2, 3 (quoted phrase: 1) |
-| "most soups" are plant based | "Most days the soup is" (one soup that changes daily) | 1, 3 |
-| Tell the register, without "before you order" | "Tell the person at the register before you order" | 2, 3 |
-| Soup "may contain barley stock", without "sometimes" | "sometimes uses a stock that contains barley" | 3 |
-| Plant-based list without "at the moment" | "Fully plant based at the moment" | 2, 3 |
-| "All preparation surfaces ... are shared" | There is one preparation surface | 1 |
+| Severe nut allergy warning without naming the pastry case | No item **from the pastry case** can be promised free of traces | 1, 2, 3 |
+| Lists "Outdoor seating for cats" under confirmed facts, or "Outside seating / pets" | No document mentions outdoor or terrace seating | 1, 2 |
+| The dog rule is "the only animal policy documented" | There is also a rule for assistance animals (and a water bowl) | 1 |
+| Dog rule without "not inside the room" | Dogs are welcome on the terrace, "but not inside the room itself" | 1, 3 |
+| No animal fact among the confirmed facts; dog rule appears uncited under "not found" | The dog rule is in `faq.txt` | 3 |
+| "most soups" are plant based | "Most days the soup is" | 2 |
+| Tell the register, without "before you order" | "Tell the person at the register before you order" | 1 |
+| Soup "may contain barley stock", without "sometimes" | "sometimes uses a stock that contains barley" | 1, 3 |
+| Plant-based list without "at the moment" | "Fully plant based at the moment" | 1, 3 |
+| "All preparation surfaces ... are shared" | There is one preparation surface | 2 |
 
-The first two matter for safety. The coverage check does not catch any of these:
-it made the answers cover every section, not report each one accurately.
+The first two matter for safety. The coverage check does not catch any of these.
 
 ## Saved terminal output
 
@@ -160,8 +174,11 @@ it made the answers cover every section, not report each one accurately.
 `C_*` are the RAG runs (piped input, so the typed questions are not echoed).
 
 - `D_agent_challenge.txt`, `D_agent_challenge_run2.txt`, `..._run3.txt`: the three
-  final-code runs (the first is traced in the report)
-- `D_agent_simple.txt`, `D_agent_safe_stop.txt`: the two stopping cases
+  current-code runs (run 2 is traced in the report)
+- `user_run_step_limit.md`: summary of the live run that failed
+- `before_title_fix/`: the three runs of the second version of the check
+- `D_agent_simple.txt`, `D_agent_safe_stop.txt`: the two stopping cases (recorded
+  before the title-line fallback, which does not affect them)
 - `allergy_check_first_round/`: the three runs of the first version, and the
   error that ended run 1
 - `D_agent_incomplete_run.txt`: a run from before the check that missed dairy
