@@ -11,14 +11,14 @@ import sys
 # Add src/server to the import path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src" / "server"))
 
-from indexer import load_text_files, index_documents
+from indexer import load_text_files, index_documents, split_into_sections
 import chromadb
 
 
 def test_load_text_files():
     """Test reading the text files"""
     # Create the test files in a temporary directory
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         tmppath = Path(tmpdir)
 
         # Create files for the test
@@ -40,7 +40,7 @@ def test_load_text_files():
 
 def test_index_documents():
     """Test the whole indexing flow"""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         tmppath = Path(tmpdir)
         docs_path = tmppath / "documents"
         chroma_path = tmppath / "chroma_db"
@@ -63,7 +63,7 @@ def test_index_documents():
             collection_name="test_collection",
         )
 
-        # One document per file
+        # Files without headings stay as one chunk each
         assert total == 2
 
         # Confirm the data was saved into ChromaDB
@@ -76,9 +76,9 @@ def test_index_documents():
         assert results["metadatas"][0][0]["source"] == "drinks.txt"
 
 
-def test_the_id_is_the_file_name():
-    """One file is one document, and the file name is its id"""
-    with tempfile.TemporaryDirectory() as tmpdir:
+def test_the_id_holds_the_file_name():
+    """Each chunk id is the file name plus the chunk number"""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         tmppath = Path(tmpdir)
         docs_path = tmppath / "documents"
         docs_path.mkdir()
@@ -93,4 +93,14 @@ def test_the_id_is_the_file_name():
         client = chromadb.PersistentClient(path=str(tmppath / "chroma_db"))
         collection = client.get_collection("test_ids")
 
-        assert collection.get()["ids"] == ["menu.txt"]
+        assert collection.get()["ids"] == ["menu.txt::0"]
+
+
+def test_split_into_sections():
+    """A document is split at its capital-letter headings"""
+    text = "Cafe - Notes\n\nANIMALS\n\nDogs on the terrace.\n\nCHILDREN\n\nVery welcome.\n"
+
+    chunks = split_into_sections(text)
+
+    assert [c["section"] for c in chunks] == ["ANIMALS", "CHILDREN"]
+    assert chunks[0]["text"] == "Cafe - Notes\nANIMALS\n\nDogs on the terrace."

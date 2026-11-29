@@ -70,7 +70,8 @@ def search(query: str, top_k: int = 5) -> str:
         top_k: How many results to return (default: 5)
 
     Returns:
-        The matching passages, with the source file name and distance score.
+        The matching sections, each with its source file name, section heading
+        and distance score.
     """
     # This docstring becomes the tool definition that travels over MCP, so it
     # is written for the model that will read it.
@@ -105,8 +106,11 @@ def search(query: str, top_k: int = 5) -> str:
     for i, (doc, meta, dist) in enumerate(zip(documents, metadatas, distances)):
         source = meta.get("source", "unknown")
         # Smaller distance means closer. ChromaDB defaults to cosine distance.
-        output_lines.append(f"[{i+1}] source: {source} (distance: {dist:.2f})")
-        output_lines.append(doc)
+        section = meta.get("section", "")
+        output_lines.append(
+            f"[{i+1}] source: {source} | section: {section} (distance: {dist:.2f})"
+        )
+        output_lines.append(doc.removeprefix(E5_DOCUMENT_PREFIX))
         output_lines.append("")
 
     if not output_lines:
@@ -129,7 +133,8 @@ def list_documents() -> str:
     debug_log("list_documents() called")
 
     collection = get_collection()
-    return "\n".join(sorted(collection.get()["ids"]))
+    # Several chunks share one file name, so collect the distinct names.
+    return "\n".join(sorted({meta["source"] for meta in collection.get()["metadatas"]}))
 
 
 @mcp.tool()
@@ -149,14 +154,13 @@ def get_document(name: str) -> str:
     debug_log(f"get_document() called with name='{name}'")
 
     collection = get_collection()
-    result = collection.get(ids=[name])
-
+    # The index holds sections, so the whole file is read from disk. Only names
+    # that are in the index are allowed, which also blocks paths like "../x".
     # The model picks the name, so a wrong one is an ordinary case here.
-    if not result["documents"]:
+    if not collection.get(where={"source": name})["ids"]:
         return f"There is no document named {name}."
 
-    # Strip the prefix the indexer added for the embedding model.
-    return result["documents"][0].removeprefix(E5_DOCUMENT_PREFIX)
+    return (CONFIG["documents_path"] / name).read_text(encoding="utf-8")
 
 
 if __name__ == "__main__":

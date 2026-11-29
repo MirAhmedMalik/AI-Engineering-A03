@@ -1,7 +1,8 @@
 """
 The indexer
 
-Reads the text files and stores them in ChromaDB, one document per file.
+Reads the text files, splits each one into its sections, and stores one
+ChromaDB item per section with the file name and section heading as metadata.
 Uses the multilingual embedding model intfloat/multilingual-e5-small.
 """
 
@@ -42,13 +43,53 @@ def load_text_files(documents_path: Path) -> list[dict]:
     return files
 
 
+def is_heading(line: str) -> bool:
+    """A heading in these documents is a short line in capitals, e.g. "ANIMALS"."""
+    text = line.strip()
+    return 0 < len(text) < 40 and text == text.upper() and any(c.isalpha() for c in text)
+
+
+def split_into_sections(content: str) -> list[dict]:
+    """
+    Split one document at its headings.
+
+    Each chunk keeps the document title and the section heading in its text, so
+    a short section still says what it is about when it is embedded alone.
+
+    Returns:
+        [{"section": "ANIMALS", "text": "title\nANIMALS\n\nbody"}, ...]
+        A file with no headings comes back as a single chunk.
+    """
+    lines = content.strip().splitlines()
+    if not any(is_heading(line) for line in lines):
+        return [{"section": "", "text": content.strip()}]
+
+    title = "" if is_heading(lines[0]) else lines[0].strip()
+    sections: list[tuple[str, list[str]]] = []
+    for line in lines[1:] if title else lines:
+        if is_heading(line):
+            sections.append((line.strip(), []))
+        elif sections:
+            sections[-1][1].append(line)
+        elif line.strip():
+            sections.append(("INTRODUCTION", [line]))
+
+    chunks = []
+    for heading, body_lines in sections:
+        body = "\n".join(body_lines).strip()
+        if body:
+            header = "\n".join(part for part in (title, heading) if part)
+            chunks.append({"section": heading, "text": f"{header}\n\n{body}"})
+    return chunks
+
+
 def index_documents(
     documents_path: Path,
     chroma_path: Path,
     collection_name: str = "documents",
 ) -> int:
     """
-    Index the text files into ChromaDB, one document per file.
+    Index the text files into ChromaDB, one item per section.
 
     Args:
         documents_path: folder holding the .txt files
@@ -56,7 +97,7 @@ def index_documents(
         collection_name: name of the collection
 
     Returns:
-        How many documents were indexed.
+        How many chunks were indexed.
     """
     print("=== Indexing ===")
     print(f"Documents: {documents_path}")
@@ -89,19 +130,22 @@ def index_documents(
     print(f"  created collection '{collection_name}'")
     print(f"  embedding model: {CONFIG['embedding_model']}")
 
-    # 3. Store the files. One file is one document, and its name is its id.
+    # 3. Store one item per section. The id is "file name::number".
     print("\n[3] Indexing")
 
-    collection.add(
-        ids=[f["filename"] for f in files],
-        documents=[f'{E5_DOCUMENT_PREFIX}{f["content"]}' for f in files],
-        metadatas=[{"source": f["filename"]} for f in files],
-    )
-    for f in files:
-        print(f"  {f['filename']}: {len(f['content'])} chars")
+    ids, documents, metadatas = [], [], []
+    for f in sorted(files, key=lambda item: item["filename"]):
+        chunks = split_into_sections(f["content"])
+        for number, chunk in enumerate(chunks):
+            ids.append(f'{f["filename"]}::{number}')
+            documents.append(f'{E5_DOCUMENT_PREFIX}{chunk["text"]}')
+            metadatas.append({"source": f["filename"], "section": chunk["section"]})
+        print(f"  {f['filename']}: {len(chunks)} chunks")
 
-    print(f"\n=== Done: {len(files)} documents indexed ===")
-    return len(files)
+    collection.add(ids=ids, documents=documents, metadatas=metadatas)
+
+    print(f"\n=== Done: {len(ids)} chunks from {len(files)} files indexed ===")
+    return len(ids)
 
 
 def main() -> None:
